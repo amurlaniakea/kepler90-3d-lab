@@ -1,0 +1,11 @@
+kepler90-3d-lab/
+├── index.html                 # Punto de entrada, importmap de Three.js y UI flotante
+├── package.json               # Configuración opcional para servidor local / Vite
+├── LICENSE                    # Licencia GNU AGPL-3.0-or-later
+├── README.md                  # Documentación técnica, astronómica y guía de despliegue
+└── src/
+    ├── styles/
+    │   └── main.css           # Diseño oscuro espacial (Dark UI), tipografía mono y paneles glassmorphism
+    ├── data/
+    │   └── kepler90Data.js    # Parámetros astrofísicos reales (estrella, 8 planetas, HZ y Tierra 1 UA)
+    └── main.js                # Motor 3D Three.js, shaders/glow, post-procesado Bloom, Raycasting y física orbital

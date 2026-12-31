@@ -1,0 +1,154 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kepler-90 3D Lab — Simulador Exoplanetario Interactivo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./src/styles/main.css" />
+
+  <!-- Import Map nativo para Three.js (sin necesidad de bundler) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Lienzo 3D principal -->
+  <div id="canvas-container"></div>
+
+  <!-- Capa de etiquetas HTML proyectadas en 2D -->
+  <div id="labels-container"></div>
+
+  <!-- Cabecera superior -->
+  <header class="hud-header">
+    <div>
+      <h1>KEPLER-90 <span class="badge">8 PLANETAS</span></h1>
+      <p class="subtitle">Sistema Exoplanetario Compacto · Constelación de Draco (~2,790 años luz)</p>
+    </div>
+    <div class="sim-clock">
+      <span class="clock-label">TIEMPO SIMULADO:</span>
+      <span id="sim-days" class="mono">0.00 días</span>
+    </div>
+  </header>
+
+  <!-- Panel lateral de controles -->
+  <aside class="control-panel">
+    <section class="panel-section">
+      <h2>Control Temporal</h2>
+      <div class="btn-group">
+        <button id="btn-play-pause" class="btn primary">⏸ Pausar</button>
+        <button id="btn-reset" class="btn">↺ Reiniciar</button>
+      </div>
+      <div class="slider-control">
+        <label for="speed-slider">
+          <span>Velocidad:</span>
+          <span id="speed-value" class="mono">5.0 días/s</span>
+        </label>
+        <input type="range" id="speed-slider" min="0.1" max="60" step="0.1" value="5" />
+      </div>
+      <div class="slider-control">
+        <label for="scale-slider">
+          <span>Escala Planetaria:</span>
+          <span id="scale-value" class="mono">1.0x (Didáctica)</span>
+        </label>
+        <input type="range" id="scale-slider" min="0.4" max="2.5" step="0.1" value="1.0" />
+      </div>
+    </section>
+
+    <section class="panel-section">
+      <h2>Enfoque de Cámara</h2>
+      <div id="camera-targets" class="target-grid">
+        <button class="target-btn active" data-target="star">★ Kepler-90</button>
+        <!-- Los botones de los 8 planetas se inyectan dinámicamente desde JS -->
+      </div>
+    </section>
+
+    <section class="panel-section">
+      <h2>Capas Visuales</h2>
+      <label class="toggle-row">
+        <input type="checkbox" id="toggle-orbits" checked />
+        <span>Líneas orbitales</span>
+      </label>
+      <label class="toggle-row">
+        <input type="checkbox" id="toggle-labels" checked />
+        <span>Etiquetas de nombres</span>
+      </label>
+      <label class="toggle-row">
+        <input type="checkbox" id="toggle-hz" checked />
+        <span>Zona Habitable (0.95–1.30 UA)</span>
+      </label>
+      <label class="toggle-row">
+        <input type="checkbox" id="toggle-earth" checked />
+        <span>Órbita Tierra ref. (1.00 UA)</span>
+      </label>
+    </section>
+
+    <details class="epistemological-note">
+      <summary>Nota Epistemológica y Escala</summary>
+      <p>
+        Las distancias semiejes mayores (UA) y periodos orbitales respetan la 3ª Ley de Kepler y los datos observacionales reales. 
+        Para evitar que los planetas sean sub-píxeles invisibles a escala 1:1 respecto a 1 UA, sus radios visuales usan una 
+        compresión logarítmica/didáctica ajustable. Las inclinaciones y excentricidades son cercanas a 0° (sistema coplanar observado por tránsito).
+      </p>
+    </details>
+  </aside>
+
+  <!-- Tarjeta flotante de inspección planetaria -->
+  <article id="info-card" class="info-card hidden">
+    <button id="close-info" class="close-btn" aria-label="Cerrar ficha">×</button>
+    <div class="card-header">
+      <span id="card-color-dot" class="color-dot"></span>
+      <div>
+        <h3 id="card-name">Kepler-90 i</h3>
+        <span id="card-type" class="card-subtitle">Supertierra Rocosa</span>
+      </div>
+    </div>
+    <div class="stats-grid mono">
+      <div class="stat-item">
+        <span class="stat-label">Semieje Mayor</span>
+        <span id="card-sma" class="stat-val">0.12 UA</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Periodo Orbital</span>
+        <span id="card-period" class="stat-val">14.45 días</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Radio (Tierra / Júp.)</span>
+        <span id="card-radius" class="stat-val">1.32 R⊕ / 0.12 R♃</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Masa Estimada</span>
+        <span id="card-mass" class="stat-val">~2.3 M⊕</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Temp. Equilibrio</span>
+        <span id="card-temp" class="stat-val">~709 K (436 °C)</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Año Descubrimiento</span>
+        <span id="card-year" class="stat-val">2017 (IA Google)</span>
+      </div>
+    </div>
+    <p id="card-desc" class="card-desc"></p>
+  </article>
+
+  <footer class="hud-footer">
+    <span>«Tecnósfera al servicio de la Biósfera.» — «La Paz Es El Camino.»</span>
+    <span>
+      <a href="https://dev.to/magopredator" target="_blank" rel="noopener noreferrer" class="brand-sig">
+        <span class="brand-green">MagoPredator</span> <span class="brand-violet">SPAIN</span>
+      </a>
+    </span>
+  </footer>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

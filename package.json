@@ -1,0 +1,11 @@
+{
+  "name": "kepler90-3d-lab",
+  "version": "1.0.0",
+  "description": "Simulador web interactivo en 3D del sistema exoplanetario de 8 planetas Kepler-90",
+  "type": "module",
+  "scripts": {
+    "dev": "npx vite --open",
+    "serve": "python3 -m http.server 8080"
+  },
+  "license": "AGPL-3.0-or-later"
+}
